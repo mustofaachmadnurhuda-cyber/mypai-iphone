@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-title" content="myPAI">
+<meta name="theme-color" content="#0B3D2E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>myPAI</title>
+<script src="html5-qrcode.min.js"></script>
+<script>if (!window.Html5Qrcode) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"><\/script>');</script>
+<style>
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#F5F3EC;color:#14201B;font-size:16px}
+.s{display:none;padding:14px;max-width:480px;margin:0 auto}
+.s.on{display:block}
+h1{font-size:22px;color:#0B3D2E;margin:6px 0 2px}
+.brand{background:#0B3D2E;color:#C9A24B;padding:14px;margin:-14px -14px 14px -14px}
+.brand b{font-size:26px}
+.brand span{display:block;font-size:13px;font-weight:600}
+.sub{color:#5E6E66;font-size:14px;margin:0 0 12px}
+.box{background:#fff;border:1px solid #D5D2C4;border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,select{width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #7E968A;border-radius:10px;background:#fff}
+.cb{font-weight:400;font-size:17px;padding:8px 2px}
+.cb input{width:22px;height:22px;vertical-align:middle;margin-right:10px}
+button{display:block;width:100%;box-sizing:border-box;padding:15px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#0B3D2E;color:#fff;margin:10px 0}
+button.m{background:#A3362D}
+button:disabled{opacity:.6}
+.p{display:none;padding:12px;border-radius:10px;margin:10px 0;font-size:15px;line-height:1.4}
+.good{background:#E1F3E8;color:#0B3D2E;border:1px solid #9CCFB0}
+.bad{background:#FBE6E3;color:#8A1C14;border:1px solid #E5A9A2}
+#reader{width:100%}
+#gps{font-size:14px;margin:8px 0;padding:8px;border-radius:8px;background:#FFF3CD;color:#5A4500}
+.cal{overflow:hidden}
+.cal div{float:left;width:14.28%;box-sizing:border-box;text-align:center;padding:9px 0;font-size:14px}
+.cal .th{font-weight:700;font-size:12px;color:#5E6E66}
+.cal .h{background:#0B3D2E;color:#fff;font-weight:700;border-radius:20px}
+.nav{overflow:hidden;margin:6px 0}
+.nav button{width:22%;float:left;margin:0;padding:10px}
+.nav b{display:block;float:left;width:56%;text-align:center;padding-top:10px}
+</style>
+</head>
+<body>
+
+<div id="s-login" class="s">
+  <div class="brand"><b>myPAI</b><span>SMK Negeri 6 Semarang</span></div>
+  <div class="box">
+    <label>NIS</label><input id="nis" inputmode="numeric" autocomplete="off">
+    <label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <label class="cb"><input type="checkbox" id="lihat" onclick="$('pin').type = this.checked ? 'text' : 'password'"> Tampilkan PIN</label>
+    <button id="btnMasuk" onclick="login()">Masuk</button>
+    <div id="lm" class="p bad"></div>
+  </div>
+</div>
+
+<div id="s-home" class="s">
+  <div class="brand"><b>myPAI</b><span>SMK Negeri 6 Semarang</span></div>
+  <h1 id="hNama"></h1><p class="sub" id="hInfo"></p>
+  <button onclick="bukaScan()">Presensi Sholat Dzuhur<br><small>Scan QR Code Masjid</small></button>
+  <button onclick="bukaRekap()">Rekap Presensi Dzuhur</button>
+  <button id="btnJurnal" style="display:none" onclick="bukaJurnal()">Jurnal Ramadan</button>
+  <button class="m" onclick="keluar()">Keluar</button>
+  <div id="msg" class="p"></div>
+</div>
+
+<div id="s-scan" class="s">
+  <h1>Presensi Sholat Dzuhur</h1>
+  <p class="sub">Harus di masjid dan GPS menyala. Arahkan kamera ke QR Code masjid.</p>
+  <div id="gps"></div>
+  <button onclick="infoLokasi()">Coba lagi lokasi</button>
+  <div id="reader"></div>
+  <button onclick="tutupScan()">Kembali</button>
+</div>
+
+<div id="s-rekap" class="s">
+  <h1>Rekap Presensi Dzuhur</h1>
+  <div class="nav"><button onclick="geser(-1)">&lt;</button><b id="bln"></b><button onclick="geser(1)">&gt;</button></div>
+  <div class="box"><div class="cal" id="cal"></div><p id="tot" style="clear:both;font-weight:700;margin:10px 0 0"></p></div>
+  <button onclick="show('home')">Kembali</button>
+</div>
+
+<div id="s-jurnal" class="s">
+  <h1>Jurnal Ramadan</h1>
+  <button id="jh0" onclick="pilihHari(0)" style="margin-bottom:0">Hari ini</button>
+  <button id="jh1" onclick="pilihHari(1)">Kemarin</button>
+  <div class="box">
+    <label class="cb"><input type="checkbox" id="j_puasa"> Puasa</label>
+    <label class="cb"><input type="checkbox" id="j_tarawih"> Tarawih</label>
+    <label class="cb"><input type="checkbox" id="j_sedekah"> Sedekah</label>
+    <label>Sholat wajib dikerjakan</label>
+    <label class="cb"><input type="checkbox" id="j_subuh"> Subuh</label>
+    <label class="cb"><input type="checkbox" id="j_dzuhur"> Dzuhur</label>
+    <label class="cb"><input type="checkbox" id="j_ashar"> Ashar</label>
+    <label class="cb"><input type="checkbox" id="j_maghrib"> Maghrib</label>
+    <label class="cb"><input type="checkbox" id="j_isya"> Isya</label>
+    <label>Berjamaah (berapa kali)</label>
+    <select id="j_jamaah"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    <label>Tadarus (halaman)</label><input id="j_hal" type="number" inputmode="numeric" placeholder="0">
+    <label>Catatan singkat (opsional)</label><input id="j_cat" maxlength="140">
+    <button id="btnSimpanJ" onclick="simpanJurnal()">Simpan</button>
+    <div id="jmsg" class="p"></div>
+    <p id="jtot" style="margin:6px 0 0;font-weight:700"></p>
+  </div>
+  <button onclick="show('home')">Kembali</button>
+</div>
+
+<script>
+// ====== ISI KUNCI DI BAWAH INI ======
+var SUPA_URL = 'https://zvbooqnjktwmqymmiqgp.supabase.co';
+var SUPA_KEY = 'sb_publishable_ai5vZr4K2Deg9bKmNjKeqQ_9sk5Mzd7';
+// ====================================
+function $(id) { return document.getElementById(id); }
+var me = null, dev = null;
+try { me = JSON.parse(localStorage.getItem('sesi') || 'null'); } catch (e) {}
+try { dev = localStorage.getItem('dev'); if (!dev) { dev = 'ios-' + Date.now() + '-' + Math.random().toString(36).slice(2); localStorage.setItem('dev', dev); } }
+catch (e) { dev = 'ios-' + Date.now() + '-' + Math.random().toString(36).slice(2); }
+
+function rpc(fn, body, ulang) {
+  var tm;
+  var req = fetch(SUPA_URL + '/rest/v1/rpc/' + fn, {method: 'POST',
+    headers: {'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY}, body: JSON.stringify(body)
+  }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+  var waktu = new Promise(function (_, tolak) { tm = setTimeout(function () { tolak(new Error('waktu habis')); }, 15000); });
+  return Promise.race([req, waktu]).then(function (d) { clearTimeout(tm); return d; }, function (e) {
+    clearTimeout(tm);
+    if (!ulang && fn !== 'login_siswa') return rpc(fn, body, true);
+    throw e;
+  });
+}
+function show(n) {
+  var a = document.querySelectorAll('.s'); for (var i = 0; i < a.length; i++) a[i].className = 's';
+  $('s-' + n).className = 's on'; window.scrollTo(0, 0);
+  if (n === 'home') { $('hNama').textContent = me.nama; $('hInfo').textContent = 'Kelas ' + me.kelas + (me.no_absen ? ' | No. absen ' + me.no_absen : '') + ' | NIS ' + me.nis; muatMenu(); }
+}
+function tampil(id, t, ok) { var m = $(id); m.textContent = t; m.className = 'p ' + (ok ? 'good' : 'bad'); m.style.display = t ? 'block' : 'none'; }
+function sesiHabis(d) { if (d && d.logout) { localStorage.removeItem('sesi'); me = null; show('login'); tampil('lm', d.pesan, false); return true; } return false; }
+function wib(n) { return new Date(Date.now() + 7 * 3600000 - n * 86400000).toISOString().slice(0, 10); }
+
+async function login() {
+  var b = $('btnMasuk'); if (b.disabled) return; b.disabled = true; b.textContent = 'Memproses...'; tampil('lm', '', true);
+  try {
+    var d = await rpc('login_siswa', {p_nis: $('nis').value, p_pin: $('pin').value, p_device: dev});
+    if (!d.ok) tampil('lm', d.pesan, false);
+    else { me = d; localStorage.setItem('sesi', JSON.stringify(d)); localStorage.setItem('nisTerakhir', d.nis); $('pin').value = ''; show('home'); }
+  } catch (e) { tampil('lm', 'Gagal terhubung. Cek internet.', false); }
+  b.disabled = false; b.textContent = 'Masuk';
+}
+function keluar() {
+  if (!confirm('Yakin mau keluar?')) return;
+  localStorage.removeItem('sesi'); me = null; $('pin').value = ''; $('nis').value = localStorage.getItem('nisTerakhir') || ''; show('login');
+}
+async function muatMenu() {
+  var m = null; try { m = await rpc('status_menu', {}); } catch (e) {}
+  $('btnJurnal').style.display = (m && m.jurnal) ? 'block' : 'none';
+}
+
+// ---- Presensi: scan QR + GPS ----
+var qr = null, posSiap = null, sibuk = false;
+function lokasi() {
+  return new Promise(function (res) {
+    if (!navigator.geolocation) { res(null); return; }
+    navigator.geolocation.getCurrentPosition(function (p) { res(p.coords); }, function () { res(null); }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 5000});
+  });
+}
+function infoLokasi() {
+  $('gps').textContent = 'Mencari lokasi...';
+  posSiap = lokasi().then(function (p) {
+    $('gps').textContent = p ? 'Lokasi siap (akurasi sekitar ' + Math.round(p.accuracy) + ' m)' : 'Lokasi TIDAK aktif. Buka Setelan > Privasi > Layanan Lokasi (aktif) > Situs Web Safari > Saat Digunakan. Lalu tekan Coba lagi lokasi.';
+    return p;
+  });
+}
+async function bukaScan() {
+  tampil('msg', '', true); show('scan'); infoLokasi(); sibuk = false;
+  qr = new Html5Qrcode('reader');
+  try { await qr.start({facingMode: 'environment'}, {fps: 10, qrbox: 220}, hasilScan, function () {}); }
+  catch (e) { await tutupScan(); tampil('msg', 'Kamera tidak bisa dibuka. Izinkan kamera: Setelan > Safari > Kamera > Tanya atau Izinkan.', false); }
+}
+async function tutupScan() { try { if (qr) { await qr.stop(); qr.clear(); } } catch (e) {} qr = null; show('home'); }
+async function hasilScan(teks) {
+  if (sibuk) return; sibuk = true;
+  await tutupScan(); tampil('msg', 'Memeriksa lokasi dan presensi...', true);
+  var pos = await posSiap; if (!pos) pos = await lokasi();
+  try {
+    var d = await rpc('presensi_scan', {p_nis: me.nis, p_token: me.token, p_kode: teks, p_lat: pos ? pos.latitude : null, p_lng: pos ? pos.longitude : null});
+    if (sesiHabis(d)) return;
+    tampil('msg', d.pesan, d.ok);
+  } catch (e) { tampil('msg', 'Gagal terhubung. Cek internet lalu coba lagi.', false); }
+}
+
+// ---- Rekap ----
+var NAMA_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+var bulan = new Date();
+function bukaRekap() { bulan = new Date(); bulan.setDate(1); show('rekap'); muatRekap(); }
+function geser(n) { bulan.setMonth(bulan.getMonth() + n); muatRekap(); }
+async function muatRekap() {
+  var y = bulan.getFullYear(), m = bulan.getMonth();
+  $('bln').textContent = NAMA_BLN[m] + ' ' + y; $('cal').innerHTML = ''; $('tot').textContent = 'Memuat...';
+  try {
+    var d = await rpc('rekap_siswa', {p_nis: me.nis, p_token: me.token, p_bulan: y + '-' + ('0' + (m + 1)).slice(-2) + '-01'});
+    if (sesiHabis(d)) return;
+    var hadir = {}, n = 0; for (var i = 0; i < d.data.length; i++) { hadir[parseInt(d.data[i].tanggal.slice(8), 10)] = 1; n++; }
+    var nm = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], h = '';
+    for (i = 0; i < 7; i++) h += '<div class="th">' + nm[i] + '</div>';
+    for (i = 0; i < new Date(y, m, 1).getDay(); i++) h += '<div>&nbsp;</div>';
+    var jml = new Date(y, m + 1, 0).getDate();
+    for (i = 1; i <= jml; i++) h += '<div class="' + (hadir[i] ? 'h' : '') + '">' + i + '</div>';
+    $('cal').innerHTML = h; $('tot').textContent = 'Hadir bulan ini: ' + n + ' hari';
+  } catch (e) { $('tot').textContent = 'Gagal memuat. Cek internet.'; }
+}
+
+// ---- Jurnal Ramadan ----
+var JID = ['puasa', 'tarawih', 'sedekah', 'subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'], jHari = 0;
+function bukaJurnal() { show('jurnal'); pilihHari(0); }
+async function pilihHari(n) {
+  jHari = n; $('jh0').style.opacity = n === 0 ? 1 : .55; $('jh1').style.opacity = n === 1 ? 1 : .55; tampil('jmsg', '', true);
+  for (var i = 0; i < JID.length; i++) $('j_' + JID[i]).checked = false;
+  $('j_jamaah').value = '0'; $('j_hal').value = ''; $('j_cat').value = '';
+  try {
+    var d = await rpc('jurnal_ambil', {p_nis: me.nis, p_token: me.token, p_tanggal: wib(n)});
+    if (sesiHabis(d)) return;
+    if (d.ada) { var r = d.data; for (i = 0; i < JID.length; i++) $('j_' + JID[i]).checked = !!r[JID[i]]; $('j_jamaah').value = r.jamaah; $('j_hal').value = r.halaman || ''; $('j_cat').value = r.catatan || ''; }
+    else if (d.dzuhur_presensi) $('j_dzuhur').checked = true;
+  } catch (e) { tampil('jmsg', 'Gagal memuat. Cek internet.', false); }
+  muatBulanJ();
+}
+async function muatBulanJ() {
+  try {
+    var t = wib(0), d = await rpc('jurnal_bulan', {p_nis: me.nis, p_token: me.token, p_bulan: t.slice(0, 8) + '01'});
+    if (!sesiHabis(d)) $('jtot').textContent = 'Jurnal terisi bulan ini: ' + d.hari.length + ' hari';
+  } catch (e) {}
+}
+async function simpanJurnal() {
+  var b = $('btnSimpanJ'); if (b.disabled) return; b.disabled = true; b.textContent = 'Menyimpan...';
+  var data = {jamaah: +$('j_jamaah').value, halaman: +$('j_hal').value || 0, catatan: $('j_cat').value};
+  for (var i = 0; i < JID.length; i++) data[JID[i]] = $('j_' + JID[i]).checked;
+  try {
+    var d = await rpc('jurnal_simpan', {p_nis: me.nis, p_token: me.token, p_tanggal: wib(jHari), p_data: data});
+    if (!sesiHabis(d)) { tampil('jmsg', d.pesan, d.ok); if (d.ok) muatBulanJ(); }
+  } catch (e) { tampil('jmsg', 'Gagal menyimpan. Cek internet lalu coba lagi.', false); }
+  b.disabled = false; b.textContent = 'Simpan';
+}
+
+$('nis').value = localStorage.getItem('nisTerakhir') || '';
+show(me ? 'home' : 'login');
+</script>
+</body>
+</html>
